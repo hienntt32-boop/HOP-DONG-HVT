@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hợp đồng HVT</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f3f5f7;color:#222;font-size:14px}
+header{background:#1a5c3a;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;flex:1}
+main{max-width:1100px;margin:14px auto;padding:0 12px}
+.card{background:#fff;border-radius:8px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px #0002}
+button{background:#1a5c3a;color:#fff;border:0;border-radius:5px;padding:8px 14px;cursor:pointer;font-size:14px}
+button.phu{background:#e3e8e5;color:#222}
+button.do{background:#b3261e}
+button:disabled{opacity:.5}
+input,select,textarea{width:100%;padding:7px;border:1px solid #bbb;border-radius:5px;font-size:14px;font-family:inherit}
+label{display:block;font-size:12px;color:#555;margin:8px 0 3px}
+.luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px}
+table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid #e1e4e2;padding:6px;text-align:left;vertical-align:top}
+th{background:#d9ead3;font-size:12px}
+td.so,th.so{text-align:right}
+.tb{padding:8px 12px;border-radius:5px;margin:8px 0}
+.tb.loi{background:#fde7e5;color:#8a1c14}
+.tb.ok{background:#e1f3e7;color:#14532d}
+.tb.cb{background:#fff4d6;color:#7a5600}
+.an{display:none!important}
+#dangnhap{max-width:460px;margin:40px auto}
+@media print{header,.khongin{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hợp đồng HVT</h1>
+  <span id="nutTren" class="an">
+    <button class="phu" onclick="hienDS()">Danh sách HĐ</button>
+    <button class="phu" onclick="hienKH()">Khách hàng</button>
+    <button onclick="hdMoi()">+ Hợp đồng mới</button>
+    <button class="phu" onclick="thoat()">Thoát</button>
+  </span>
+</header>
+<main>
+
+<!-- ĐĂNG NHẬP -->
+<div id="dangnhap" class="card">
+  <h3>Đăng nhập</h3>
+  <label>Đường dẫn API (link "Ứng dụng web" của Apps Script, kết thúc bằng /exec)</label>
+  <input id="url" placeholder="https://script.google.com/macros/s/.../exec">
+  <label>Mật khẩu</label>
+  <input id="mk" type="password" onkeydown="if(event.key==='Enter')dangNhap()">
+  <p><button onclick="dangNhap()">Vào</button></p>
+  <div id="loiDN"></div>
+</div>
+
+<!-- DANH SÁCH HỢP ĐỒNG -->
+<div id="vDS" class="an">
+  <div class="card">
+    <input id="timHD" placeholder="Tìm theo khách, số HĐ, MST…" oninput="veDS()">
+    <div id="tbDS" style="overflow:auto;margin-top:10px"></div>
+  </div>
+</div>
+
+<!-- FORM HỢP ĐỒNG -->
+<div id="vHD" class="an">
+  <div class="card">
+    <h3 id="tieuDeHD">Hợp đồng</h3>
+    <div class="luoi">
+      <div><label>Trạng thái</label>
+        <select id="trangThai"><option>Nháp</option><option>Đã ký</option><option>Đã giao</option><option>Hủy</option></select></div>
+      <div><label>Ngày ký</label><input id="ngayKy" type="date"></div>
+      <div><label>Ngày giao nhận</label><input id="ngayGiao" type="date"></div>
+      <div><label>Đến ngày (hết hạn)</label><input id="denNgay" type="date"></div>
+      <div><label>Ký hiệu KH</label><input id="kyHieu"></div>
+      <div><label>Số HĐ</label><input id="soHD"></div>
+      <div><label>Số BBGN</label><input id="soBBGN"></div>
+      <div><label>Người lập</label><input id="nguoiLap"></div>
+    </div>
+    <h4>Bên mua</h4>
+    <label>Chọn từ danh sách khách hàng</label>
+    <select id="chonKH" onchange="chonKhach()"></select>
+    <div class="luoi">
+      <div><label>Tên công ty</label><input id="k_ten"></div>
+      <div><label>MST</label><input id="k_mst"></div>
+      <div><label>Địa chỉ</label><input id="k_diaChi"></div>
+      <div><label>Đại diện</label><input id="k_daiDien"></div>
+      <div><label>Chức vụ</label><input id="k_chucVu"></div>
+      <div><label>SĐT</label><input id="k_sdt"></div>
+      <div><label>Số tài khoản</label><input id="k_stk"></div>
+      <div><label>Ngân hàng</label><input id="k_nganHang"></div>
+    </div>
+    <p><button class="phu" onclick="luuKhachTuHD()">Lưu khách này vào danh sách</button></p>
+    <h4>Hàng hóa</h4>
+    <div style="overflow:auto"><table id="tbHang"></table></div>
+    <p><button class="phu" onclick="themHang()">+ Thêm dòng</button></p>
+    <div class="luoi">
+      <div><label>Thuế VAT %</label><input id="thue" type="number" oninput="tinh()"></div>
+      <div><label>Ứng trước (đ)</label><input id="ungTruoc" type="number"></div>
+      <div><label>Link PDF</label><input id="linkPDF"></div>
+      <div><label>Đã nhận (chứng từ)</label><input id="daNhan"></div>
+      <div><label>Quyển số</label><input id="quyenSo"></div>
+      <div><label>Số thứ tự trong quyển</label><input id="sttQuyen"></div>
+    </div>
+    <p id="tongTien" style="font-size:15px"></p>
+    <div id="tbHD"></div>
+    <p>
+      <button onclick="luuHD()" id="nutLuu">Lưu vào Sheet</button>
+      <button class="phu" onclick="window.print()">In</button>
+      <button class="phu" onclick="xuatWord()">Lưu Word (.doc)</button>
+      <button class="phu" onclick="$('fileXML').click()">Nhập XML hóa đơn</button>
+      <input id="fileXML" type="file" accept=".xml,text/xml" class="an" onchange="docXML(this)">
+      <button class="phu" onclick="hienDS()">Quay lại</button>
+    </p>
+  </div>
+</div>
+
+<!-- KHÁCH HÀNG -->
+<div id="vKH" class="an">
+  <div class="card">
+    <input id="timKH" placeholder="Tìm khách…" oninput="veKH()">
+    <div id="tbKH" style="overflow:auto;margin-top:10px"></div>
+  </div>
+</div>
+
+</main>
+<script>
+var API = '', MK = '', CFG = {}, DSHD = [], DSKH = [], HD = null;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function tien(n){return (Number(n)||0).toLocaleString('vi-VN')+'đ'}
+function thongBao(id,loai,txt){$(id).innerHTML=txt?'<div class="tb '+loai+'">'+esc(txt)+'</div>':''}
+
+function goi(body){
+  body.pass = MK;
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+    .then(function(r){return r.json()})
+    .then(function(j){ if(!j.ok) throw new Error(j.loi||'Lỗi không rõ'); return j; });
+}
+
+function dangNhap(){
+  API = $('url').value.trim(); MK = $('mk').value;
+  if(!API||!MK){thongBao('loiDN','loi','Nhập đủ đường dẫn và mật khẩu');return}
+  thongBao('loiDN','ok','Đang đăng nhập…');
+  goi({action:'login'}).then(function(j){
+    CFG = j.cfg||{};
+    localStorage.setItem('hvt_api',API);
+    sessionStorage.setItem('hvt_mk',MK);
+    $('dangnhap').classList.add('an'); $('nutTren').classList.remove('an');
+    return Promise.all([napKH(),hienDS()]);
+  }).catch(function(e){thongBao('loiDN','loi',e.message)});
+}
+function thoat(){sessionStorage.removeItem('hvt_mk');location.reload()}
+
+function an(){['vDS','vHD','vKH'].forEach(function(i){$(i).classList.add('an')})}
+
+// ---- danh sách HĐ
+function hienDS(){
+  an(); $('vDS').classList.remove('an');
+  $('tbDS').innerHTML='Đang tải…';
+  return goi({action:'list'}).then(function(j){DSHD=j.ds||[];veDS()})
+    .catch(function(e){$('tbDS').innerHTML='<div class="tb loi">'+esc(e.message)+'</div>'});
+}
+function veDS(){
+  var q=$('timHD').value.toLowerCase();
+  var ds=DSHD.filter(function(h){return !q||(h.khach+' '+h.soHD+' '+h.mst+' '+h.kyHieu).toLowerCase().indexOf(q)>=0});
+  var h='<table><tr><th>Ngày ký</th><th>Số HĐ</th><th>Khách hàng</th><th>MST</th><th class="so">Tổng</th><th>Trạng thái</th><th></th></tr>';
+  ds.forEach(function(x){
+    h+='<tr><td>'+esc(x.ngayKy)+'</td><td>'+esc(x.soHD)+'</td><td>'+esc(x.khach)+'</td><td>'+esc(x.mst)+'</td><td class="so">'+tien(x.tong)+'</td><td>'+esc(x.trangThai)+'</td><td><button class="phu" onclick="moHD(\''+esc(x.id)+'\')">Mở</button></td></tr>';
+  });
+  $('tbDS').innerHTML=h+'</table>'+(ds.length?'':'<p>Chưa có hợp đồng.</p>');
+}
+
+// ---- khách hàng
+function napKH(){return goi({action:'khachList'}).then(function(j){DSKH=j.ds||[]})}
+function hienKH(){
+  an(); $('vKH').classList.remove('an');
+  napKH().then(veKH).catch(function(e){$('tbKH').innerHTML='<div class="tb loi">'+esc(e.message)+'</div>'});
+}
+function veKH(){
+  var q=$('timKH').value.toLowerCase();
+  var h='<table><tr><th>Ký hiệu</th><th>Tên công ty</th><th>MST</th><th>Địa chỉ</th><th>Đại diện</th><th></th></tr>';
+  DSKH.forEach(function(k,i){
+    if(q&&(k.ten+' '+k.mst+' '+k.kyHieu).toLowerCase().indexOf(q)<0) return;
+    h+='<tr><td>'+esc(k.kyHieu)+'</td><td>'+esc(k.ten)+'</td><td>'+esc(k.mst)+'</td><td>'+esc(k.diaChi)+'</td><td>'+esc(k.daiDien)+'</td><td><button class="do" onclick="xoaKH('+i+')">Xóa</button></td></tr>';
+  });
+  $('tbKH').innerHTML=h+'</table>';
+}
+function xoaKH(i){
+  var k=DSKH[i]; if(!confirm('Xóa khách '+k.ten+'?'))return;
+  goi({action:'khachXoa',kyHieu:k.kyHieu,mst:k.mst}).then(hienKH).catch(function(e){alert(e.message)});
+}
+function luuKhachTuHD(){
+  var k=docKhach(); if(!k.ten){alert('Nhập tên công ty');return}
+  k.kyHieu=$('kyHieu').value;
+  goi({action:'khachSave',kh:k}).then(napKH).then(function(){veChonKH();alert('Đã lưu khách hàng')}).catch(function(e){alert(e.message)});
+}
+function docKhach(){
+  return {ten:$('k_ten').value,mst:$('k_mst').value,diaChi:$('k_diaChi').value,daiDien:$('k_daiDien').value,chucVu:$('k_chucVu').value,sdt:$('k_sdt').value,stk:$('k_stk').value,nganHang:$('k_nganHang').value};
+}
+function veChonKH(){
+  var h='<option value="">— chọn khách —</option>';
+  DSKH.forEach(function(k,i){h+='<option value="'+i+'">'+esc(k.ten)+(k.mst?' ('+esc(k.mst)+')':'')+'</option>'});
+  $('chonKH').innerHTML=h;
+}
+function chonKhach(){
+  var i=$('chonKH').value; if(i==='')return; var k=DSKH[i];
+  ['ten','mst','diaChi','daiDien','chucVu','sdt','stk','nganHang'].forEach(function(f){$('k_'+f).value=k[f]||''});
+  $('kyHieu').value=k.kyHieu||$('kyHieu').value;
+}
+
+// ---- hợp đồng
+function homNay(){return new Date().toISOString().slice(0,10)}
+function hdMoi(){
+  an(); $('vHD').classList.remove('an'); thongBao('tbHD','',''); veChonKH();
+  HD={id:'',hang:[{ten:'',dvt:'',sl:1,gia:0}]};
+  $('tieuDeHD').textContent='Hợp đồng mới';
+  var ids=['trangThai','ngayKy','ngayGiao','denNgay','kyHieu','soHD','soBBGN','nguoiLap','linkPDF','daNhan','quyenSo','sttQuyen','ungTruoc'];
+  ids.forEach(function(i){$(i).value=''});
+  $('trangThai').value='Nháp'; $('ngayKy').value=homNay();
+  $('thue').value=CFG.vat_mac_dinh||'8';
+  ['ten','mst','diaChi','daiDien','chucVu','sdt','stk','nganHang'].forEach(function(f){$('k_'+f).value=''});
+  veHang(); tinh();
+}
+function moHD(id){
+  goi({action:'get',id:id}).then(function(j){
+    hdMoi(); HD=j.hd; HD.hang=HD.hang&&HD.hang.length?HD.hang:[{ten:'',dvt:'',sl:1,gia:0}];
+    $('tieuDeHD').textContent='Hợp đồng '+(HD.soHD||HD.id);
+    ['trangThai','ngayKy','ngayGiao','denNgay','kyHieu','soHD','soBBGN','nguoiLap','linkPDF','daNhan','quyenSo','sttQuyen','ungTruoc'].forEach(function(i){$(i).value=HD[i]==null?'':HD[i]});
+    $('thue').value=HD.thue==null?'':HD.thue;
+    var k=HD.khach||{};
+    ['ten','mst','diaChi','daiDien','chucVu','sdt','stk','nganHang'].forEach(function(f){$('k_'+f).value=k[f]||''});
+    veHang(); tinh();
+  }).catch(function(e){alert(e.message)});
+}
+function veHang(){
+  var h='<tr><th>Tên hàng</th><th>ĐVT</th><th class="so">Số lượng</th><th class="so">Đơn giá</th><th class="so">Thành tiền</th><th></th></tr>';
+  HD.hang.forEach(function(r,i){
+    h+='<tr><td><input value="'+esc(r.ten)+'" oninput="HD.hang['+i+'].ten=this.value"></td>'
+     +'<td><input style="width:80px" value="'+esc(r.dvt)+'" oninput="HD.hang['+i+'].dvt=this.value"></td>'
+     +'<td><input style="width:90px" type="number" value="'+esc(r.sl)+'" oninput="HD.hang['+i+'].sl=this.value;tinh()"></td>'
+     +'<td><input style="width:120px" type="number" value="'+esc(r.gia)+'" oninput="HD.hang['+i+'].gia=this.value;tinh()"></td>'
+     +'<td class="so" id="tt'+i+'"></td>'
+     +'<td><button class="do" onclick="xoaHang('+i+')">×</button></td></tr>';
+  });
+  $('tbHang').innerHTML=h; tinh();
+}
+function themHang(){HD.hang.push({ten:'',dvt:'',sl:1,gia:0});veHang()}
+function xoaHang(i){HD.hang.splice(i,1);if(!HD.hang.length)HD.hang.push({ten:'',dvt:'',sl:1,gia:0});veHang()}
+function tinh(){
+  var t=0;
+  HD.hang.forEach(function(r,i){var x=Math.round((Number(r.sl)||0)*(Number(r.gia)||0));t+=x;var e=$('tt'+i);if(e)e.textContent=tien(x)});
+  var v=Math.round(t*(Number($('thue').value)||0)/100);
+  $('tongTien').innerHTML='Tiền hàng: <b>'+tien(t)+'</b> · Thuế: <b>'+tien(v)+'</b> · Tổng thanh toán: <b>'+tien(t+v)+'</b>';
+}
+function luuHD(){
+  var h=HD;
+  ['trangThai','ngayKy','ngayGiao','denNgay','kyHieu','soHD','soBBGN','nguoiLap','linkPDF','daNhan','quyenSo','sttQuyen'].forEach(function(i){h[i]=$(i).value});
+  h.thue=$('thue').value; h.ungTruoc=$('ungTruoc').value; h.khach=docKhach();
+  if(!h.khach.ten){thongBao('tbHD','loi','Chưa nhập tên khách hàng');return}
+  $('nutLuu').disabled=true; thongBao('tbHD','ok','Đang lưu…');
+  goi({action:'save',hd:h}).then(function(j){
+    HD.id=j.id;
+    thongBao('tbHD',j.canhBao?'cb':'ok',j.canhBao?('Đã lưu. Lưu ý: '+j.canhBao):'Đã lưu vào Sheet lúc '+j.capNhat);
+  }).catch(function(e){thongBao('tbHD','loi',e.message)})
+    .then(function(){$('nutLuu').disabled=false});
+}
+
+// ---- nhập XML hóa đơn điện tử (mẫu TT78: HDon/DLHDon)
+function xmlText(p,tag){var e=p?p.getElementsByTagName(tag)[0]:null;return e?e.textContent.trim():''}
+function xmlNgay(v){return v?String(v).slice(0,10):''}
+function docXML(inp){
+  var f=inp.files[0]; if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var d=new DOMParser().parseFromString(rd.result,'text/xml');
+      if(d.getElementsByTagName('parsererror').length) throw new Error('File XML không đọc được');
+      var nm=d.getElementsByTagName('NMua')[0]||d.getElementsByTagName('NguoiMua')[0];
+      if(!nm) throw new Error('Không thấy thông tin người mua (NMua) trong XML');
+      $('k_ten').value=xmlText(nm,'Ten'); $('k_mst').value=xmlText(nm,'MST');
+      $('k_diaChi').value=xmlText(nm,'DChi'); $('k_sdt').value=xmlText(nm,'SDThoai')||$('k_sdt').value;
+      $('k_stk').value=xmlText(nm,'STKNHang')||$('k_stk').value;
+      $('k_nganHang').value=xmlText(nm,'TNHang')||$('k_nganHang').value;
+      $('k_daiDien').value=xmlText(nm,'HVTNMHang')||$('k_daiDien').value;
+      var tt=d.getElementsByTagName('TTChung')[0];
+      if(tt){
+        var so=xmlText(tt,'SHDon'); if(so&&!$('soHD').value)$('soHD').value=so;
+        var kh=xmlText(tt,'KHHDon'); if(kh&&!$('kyHieu').value)$('kyHieu').value=kh;
+        var ng=xmlNgay(xmlText(tt,'NLap')); if(ng)$('ngayKy').value=ng;
+      }
+      var hang=[], hs=d.getElementsByTagName('HHDVu');
+      for(var i=0;i<hs.length;i++){
+        var h=hs[i];
+        if(xmlText(h,'TChat')==='4'||xmlText(h,'TChat')==='3') continue; // dòng chiết khấu / ghi chú
+        hang.push({ten:xmlText(h,'THHDVu'),dvt:xmlText(h,'DVTinh'),sl:Number(xmlText(h,'SLuong'))||1,gia:Number(xmlText(h,'DGia'))||Number(xmlText(h,'ThTien'))||0});
+      }
+      if(hang.length){HD.hang=hang; veHang()}
+      var ts=d.getElementsByTagName('TSuat')[0];
+      if(ts){var p=parseFloat(ts.textContent); if(!isNaN(p))$('thue').value=p}
+      tinh();
+      thongBao('tbHD','ok','Đã nhập từ XML: '+hang.length+' dòng hàng. Kiểm tra lại rồi bấm Lưu.');
+    }catch(e){thongBao('tbHD','loi',e.message)}
+    inp.value='';
+  };
+  rd.readAsText(f,'utf-8');
+}
+
+// ---- lưu Word (.doc, mở được bằng Word) — không cần máy chủ
+function xuatWord(){
+  var g=function(i){return esc($(i).value)};
+  var t=0,rows='';
+  HD.hang.forEach(function(r,i){
+    var x=Math.round((Number(r.sl)||0)*(Number(r.gia)||0)); t+=x;
+    rows+='<tr><td>'+(i+1)+'</td><td>'+esc(r.ten)+'</td><td>'+esc(r.dvt)+'</td><td align="right">'+esc(r.sl)+'</td><td align="right">'+tien(r.gia)+'</td><td align="right">'+tien(x)+'</td></tr>';
+  });
+  var v=Math.round(t*(Number($('thue').value)||0)/100);
+  var html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Hợp đồng</title>'
+   +'<style>body{font-family:"Times New Roman";font-size:13pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4px}</style></head><body>'
+   +'<h2 style="text-align:center">HỢP ĐỒNG MUA BÁN</h2>'
+   +'<p style="text-align:center">Số: '+g('soHD')+' — Ngày ký: '+g('ngayKy')+'</p>'
+   +'<p><b>BÊN MUA:</b> '+g('k_ten')+'<br>MST: '+g('k_mst')+'<br>Địa chỉ: '+g('k_diaChi')+'<br>Đại diện: '+g('k_daiDien')+' — '+g('k_chucVu')+'<br>SĐT: '+g('k_sdt')+'<br>STK: '+g('k_stk')+' '+g('k_nganHang')+'</p>'
+   +'<table><tr><th>STT</th><th>Tên hàng</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr>'+rows+'</table>'
+   +'<p>Tiền hàng: '+tien(t)+'<br>Thuế VAT '+g('thue')+'%: '+tien(v)+'<br><b>Tổng thanh toán: '+tien(t+v)+'</b></p>'
+   +'</body></html>';
+  var blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='HopDong_'+(($('soHD').value||'moi').replace(/[^\w.-]+/g,'_'))+'.doc';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+
+// tự điền đường dẫn đã dùng lần trước
+(function(){
+  var u=localStorage.getItem('hvt_api'); if(u)$('url').value=u;
+})();
+</script>
+</body>
+</html>
